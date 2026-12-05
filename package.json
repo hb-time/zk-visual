@@ -1,0 +1,17 @@
+{
+  "name": "zk-visual-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Game-like 3D Zettelkasten (zk) visual knowledge graph — Rust Axum + Vue 3 + Three.js + Motion",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace @zk-visual/web run dev",
+    "build:web": "npm --workspace @zk-visual/web run build",
+    "typecheck:web": "npm --workspace @zk-visual/web run typecheck",
+    "dev:server": "cargo run -p zk-server",
+    "test:rust": "cargo test --workspace",
+    "build:rust": "cargo build --workspace --release"
+  }
+}

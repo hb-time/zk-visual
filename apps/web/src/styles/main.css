@@ -1,0 +1,111 @@
+:root {
+  --bg-void: #050814;
+  --bg-panel: rgba(9, 15, 32, 0.78);
+  --bg-panel-solid: #0a1226;
+  --border-cyan: rgba(56, 217, 245, 0.28);
+  --border-amber: rgba(251, 191, 36, 0.42);
+  --accent-cyan: #38e8ff;
+  --accent-violet: #a855f7;
+  --accent-amber: #fbbf24;
+  --accent-emerald: #34d399;
+  --accent-rose: #fb7185;
+  --text-primary: #eef6ff;
+  --text-secondary: #8ea6c8;
+  --text-muted: #556a8a;
+  --font-display: 'Space Grotesk', 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #0e1836 0%, #060a18 58%, #03050d 100%);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Game-like glass HUD surfaces */
+.hud-panel {
+  background: var(--bg-panel);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid var(--border-cyan);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(125, 232, 255, 0.14);
+}
+
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  background: rgba(12, 22, 46, 0.82);
+  border: 1px solid rgba(56, 232, 255, 0.25);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hud-chip:hover {
+  border-color: rgba(56, 232, 255, 0.72);
+  background: rgba(20, 38, 74, 0.92);
+  box-shadow: 0 0 18px rgba(56, 232, 255, 0.22);
+}
+
+.hud-chip.active {
+  background: linear-gradient(135deg, rgba(56, 232, 255, 0.22), rgba(168, 85, 247, 0.24));
+  border-color: var(--accent-cyan);
+  color: #ffffff;
+  box-shadow: 0 0 22px rgba(56, 232, 255, 0.3);
+}
+
+.hud-chip.amber {
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+
+.hud-chip.amber.active,
+.hud-chip.amber:hover {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.26), rgba(249, 115, 22, 0.24));
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.32);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+/* Subtle custom scrollbars inside HUD drawers */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(56, 232, 255, 0.24);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 232, 255, 0.5);
+}

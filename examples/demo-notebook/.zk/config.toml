@@ -1,0 +1,8 @@
+[note]
+filename = "{{id}}-{{slug title}}"
+extension = "md"
+template = "default.md"
+
+[format.markdown]
+link-format = "wiki"
+hashtags = true

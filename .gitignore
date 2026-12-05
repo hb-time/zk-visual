@@ -1,0 +1,19 @@
+# Rust
+/target
+Cargo.lock
+
+# Node / Frontend
+node_modules/
+apps/web/dist/
+*.tsbuildinfo
+
+# Environment & IDE
+.env
+.env.local
+.DS_Store
+.vscode/
+.idea/
+
+# Runtime logs & temp
+*.log
+.zk/notebook.db
