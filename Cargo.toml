@@ -10,10 +10,13 @@ version = "0.1.0"
 edition = "2024"
 authors = ["lipo <lipo8081@gmail.com>"]
 license = "MIT"
+description = "Game-like 3D Zettelkasten (zk) visual knowledge graph built with Rust Axum, Vue 3, Three.js, and Motion"
+keywords = ["zettelkasten", "zk", "knowledge-graph", "axum", "visualization"]
 
 [workspace.dependencies]
 axum = { version = "0.8", features = ["macros"] }
 chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4.5", features = ["derive", "env"] }
 regex = "1.11"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

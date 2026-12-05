@@ -2,7 +2,18 @@
   "name": "zk-visual-monorepo",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "Game-like 3D Zettelkasten (zk) visual knowledge graph — Rust Axum + Vue 3 + Three.js + Motion",
+  "keywords": [
+    "zettelkasten",
+    "zk",
+    "knowledge-graph",
+    "threejs",
+    "vue3",
+    "motion",
+    "rust",
+    "axum"
+  ],
   "workspaces": [
     "apps/*"
   ],

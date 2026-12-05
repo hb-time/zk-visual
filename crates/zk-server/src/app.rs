@@ -28,7 +28,10 @@ struct NotebookState {
 }
 
 impl AppState {
-    pub fn new(initial_dir: PathBuf, preset_notebooks: Vec<(String, PathBuf)>) -> zk_core::Result<Self> {
+    pub fn new(
+        initial_dir: PathBuf,
+        preset_notebooks: Vec<(String, PathBuf)>,
+    ) -> zk_core::Result<Self> {
         let graph = scan_notebook(&initial_dir)?;
         Ok(Self {
             inner: Arc::new(RwLock::new(NotebookState {
@@ -131,7 +134,7 @@ pub fn build_router(state: AppState, static_dist: Option<&Path>) -> Router {
 }
 
 async fn get_health(State(state): State<AppState>) -> Json<HealthResponse> {
-    let guard = state.inner.read().expect("state lock");
+    let guard = state.inner.read().unwrap_or_else(|e| e.into_inner());
     Json(HealthResponse {
         status: "ok",
         notebook_dir: guard.graph.notebook_dir.clone(),
@@ -141,7 +144,7 @@ async fn get_health(State(state): State<AppState>) -> Json<HealthResponse> {
 }
 
 async fn list_notebooks(State(state): State<AppState>) -> Json<Vec<NotebookOption>> {
-    let guard = state.inner.read().expect("state lock");
+    let guard = state.inner.read().unwrap_or_else(|e| e.into_inner());
     let active_dir = guard.graph.notebook_dir.clone();
 
     let mut options: Vec<NotebookOption> = Vec::new();
@@ -179,24 +182,24 @@ async fn switch_notebook(
 ) -> Result<Json<NotebookGraph>, ApiError> {
     let target = expand_tilde(&payload.path);
     let graph = scan_notebook(&target)?;
-    let mut guard = state.inner.write().expect("state lock");
+    let mut guard = state.inner.write().unwrap_or_else(|e| e.into_inner());
     guard.notebook_dir = PathBuf::from(&graph.notebook_dir);
     guard.graph = graph.clone();
     Ok(Json(graph))
 }
 
 async fn get_graph(State(state): State<AppState>) -> Json<NotebookGraph> {
-    let guard = state.inner.read().expect("state lock");
+    let guard = state.inner.read().unwrap_or_else(|e| e.into_inner());
     Json(guard.graph.clone())
 }
 
 async fn refresh_graph(State(state): State<AppState>) -> Result<Json<NotebookGraph>, ApiError> {
     let dir = {
-        let guard = state.inner.read().expect("state lock");
+        let guard = state.inner.read().unwrap_or_else(|e| e.into_inner());
         guard.notebook_dir.clone()
     };
     let graph = scan_notebook(&dir)?;
-    let mut guard = state.inner.write().expect("state lock");
+    let mut guard = state.inner.write().unwrap_or_else(|e| e.into_inner());
     guard.graph = graph.clone();
     Ok(Json(graph))
 }
@@ -205,8 +208,9 @@ async fn post_relation_subgraph(
     State(state): State<AppState>,
     Json(payload): Json<SubgraphRequest>,
 ) -> Result<Json<RelationSubgraph>, ApiError> {
-    let guard = state.inner.read().expect("state lock");
-    let subgraph = build_relation_subgraph(&guard.graph, &payload.center_id, &payload.expanded_ids)?;
+    let guard = state.inner.read().unwrap_or_else(|e| e.into_inner());
+    let subgraph =
+        build_relation_subgraph(&guard.graph, &payload.center_id, &payload.expanded_ids)?;
     Ok(Json(subgraph))
 }
 
@@ -215,11 +219,11 @@ async fn post_create_relation(
     Json(payload): Json<CreateRelationRequest>,
 ) -> Result<Json<CreateRelationResponse>, ApiError> {
     let dir = {
-        let guard = state.inner.read().expect("state lock");
+        let guard = state.inner.read().unwrap_or_else(|e| e.into_inner());
         guard.notebook_dir.clone()
     };
     let res = create_note_relation(&dir, &payload.source_id, &payload.target_id, payload.label)?;
-    let mut guard = state.inner.write().expect("state lock");
+    let mut guard = state.inner.write().unwrap_or_else(|e| e.into_inner());
     guard.graph = res.graph.clone();
     Ok(Json(res))
 }
@@ -228,7 +232,7 @@ async fn get_note_detail(
     State(state): State<AppState>,
     Query(query): Query<NoteQuery>,
 ) -> Result<Json<NoteDetail>, ApiError> {
-    let guard = state.inner.read().expect("state lock");
+    let guard = state.inner.read().unwrap_or_else(|e| e.into_inner());
     let detail = load_note_detail(&guard.notebook_dir, &guard.graph, &query.id)?;
     Ok(Json(detail))
 }
@@ -257,7 +261,11 @@ mod tests {
         let root = tmp.path();
         std::fs::create_dir_all(root.join("core")).unwrap();
         std::fs::write(root.join("core/one.md"), "# One\nLinks to [[core/two]].\n").unwrap();
-        std::fs::write(root.join("core/two.md"), "# Two\nLinks to [[core/three]].\n").unwrap();
+        std::fs::write(
+            root.join("core/two.md"),
+            "# Two\nLinks to [[core/three]].\n",
+        )
+        .unwrap();
         std::fs::write(root.join("core/three.md"), "# Three\nEnd node.\n").unwrap();
 
         let state = AppState::new(root.to_path_buf(), vec![]).unwrap();
@@ -266,7 +274,12 @@ mod tests {
         // 1. GET /api/graph
         let resp = app
             .clone()
-            .oneshot(Request::builder().uri("/api/graph").body(Body::empty()).unwrap())
+            .oneshot(
+                Request::builder()
+                    .uri("/api/graph")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
@@ -304,6 +317,7 @@ mod tests {
             "label": "Shortcut"
         });
         let resp = app
+            .clone()
             .oneshot(
                 Request::builder()
                     .method("POST")
@@ -319,5 +333,80 @@ mod tests {
         let created: CreateRelationResponse = serde_json::from_slice(&body).unwrap();
         assert!(created.created);
         assert_eq!(created.graph.stats.total_links, 3);
+
+        // 4. POST /api/relations rejects self-link with 400 Bad Request
+        let self_link = serde_json::json!({
+            "sourceId": "note:core/one.md",
+            "targetId": "note:core/one.md"
+        });
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/relations")
+                    .header("content-type", "application/json")
+                    .body(Body::from(self_link.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+
+        // 5. GET /api/notes returns outgoing & incoming detail, 404 for unknown note
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/notes?id=note:core/two.md")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let body = resp.into_body().collect().await.unwrap().to_bytes();
+        let detail: NoteDetail = serde_json::from_slice(&body).unwrap();
+        assert_eq!(detail.incoming.len(), 1);
+        assert_eq!(detail.outgoing.len(), 1);
+
+        let resp_missing = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/notes?id=note:core/missing.md")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp_missing.status(), StatusCode::NOT_FOUND);
+
+        // 6. GET /api/health and POST /api/notebooks/switch (404 on missing dir)
+        let resp_health = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/health")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp_health.status(), StatusCode::OK);
+
+        let bad_switch = serde_json::json!({ "path": "/nonexistent-zk-notebook-dir-xyz" });
+        let resp_switch = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/notebooks/switch")
+                    .header("content-type", "application/json")
+                    .body(Body::from(bad_switch.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp_switch.status(), StatusCode::NOT_FOUND);
     }
 }

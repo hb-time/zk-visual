@@ -237,7 +237,11 @@ pub fn scan_notebook(notebook_dir: &Path) -> Result<NotebookGraph> {
         depth: 0,
         tags: Vec::new(),
         word_count: temp_notes.iter().map(|n| n.word_count).sum(),
-        excerpt: format!("{} notes across {} folders", temp_notes.len(), dir_paths.len()),
+        excerpt: format!(
+            "{} notes across {} folders",
+            temp_notes.len(),
+            dir_paths.len()
+        ),
         in_degree: 0,
         out_degree: 0,
         child_count: *child_counts.get(ROOT_ID).unwrap_or(&0),
@@ -411,7 +415,9 @@ pub fn build_relation_subgraph(
     let edges: Vec<GraphEdge> = graph
         .relation_edges
         .iter()
-        .filter(|e| visible_set.contains(e.source.as_str()) && visible_set.contains(e.target.as_str()))
+        .filter(|e| {
+            visible_set.contains(e.source.as_str()) && visible_set.contains(e.target.as_str())
+        })
         .cloned()
         .collect();
 
@@ -428,7 +434,11 @@ pub fn build_relation_subgraph(
     })
 }
 
-pub fn load_note_detail(notebook_dir: &Path, graph: &NotebookGraph, note_id: &str) -> Result<NoteDetail> {
+pub fn load_note_detail(
+    notebook_dir: &Path,
+    graph: &NotebookGraph,
+    note_id: &str,
+) -> Result<NoteDetail> {
     let Some(node) = graph.note_nodes.iter().find(|n| n.id == note_id).cloned() else {
         return Err(ZkError::NoteNotFound(note_id.to_string()));
     };
@@ -766,5 +776,27 @@ mod tests {
         let res2 = create_note_relation(root, "note:notes/a.md", "note:notes/b.md", None).unwrap();
         assert!(!res2.created);
         assert!(res2.already_exists);
+
+        // Self-links and missing notes are rejected cleanly
+        assert!(matches!(
+            create_note_relation(root, "note:notes/a.md", "note:notes/a.md", None),
+            Err(ZkError::SelfLink(_))
+        ));
+        assert!(matches!(
+            create_note_relation(root, "note:notes/a.md", "note:notes/missing.md", None),
+            Err(ZkError::NoteNotFound(_))
+        ));
+    }
+
+    #[test]
+    fn rejects_path_traversal_outside_notebook() {
+        let tmp = tempdir().unwrap();
+        let vault = tmp.path().join("vault");
+        let secret = tmp.path().join("secret.md");
+        fs::create_dir_all(&vault).unwrap();
+        fs::write(&secret, "top secret").unwrap();
+
+        let res = resolve_safe_note_path(&vault, "../secret.md");
+        assert!(matches!(res, Err(ZkError::InvalidPath(_))));
     }
 }

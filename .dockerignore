@@ -1,0 +1,9 @@
+.git
+target
+node_modules
+apps/web/dist
+*.mp4
+*.webm
+*.log
+.env
+.DS_Store

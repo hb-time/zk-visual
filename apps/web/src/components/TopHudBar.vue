@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { Motion } from 'motion-v'
 import {
+  FolderPlus,
   FolderTree,
   Network,
   RefreshCw,
@@ -31,11 +33,22 @@ const emit = defineEmits<{
   (e: 'search-submit'): void
 }>()
 
+const customPathOpen = ref(false)
+const customPathInput = ref('')
+
 function onNotebookChange(event: Event) {
   const value = (event.target as HTMLSelectElement).value
   if (value && value !== props.activeNotebookPath) {
     emit('switch-notebook', value)
   }
+}
+
+function submitCustomNotebook() {
+  const path = customPathInput.value.trim()
+  if (!path) return
+  emit('switch-notebook', path)
+  customPathOpen.value = false
+  customPathInput.value = ''
 }
 </script>
 
@@ -73,12 +86,32 @@ function onNotebookChange(event: Event) {
 
       <button
         class="icon-btn"
+        title="打开自定义本地 zk 目录"
+        @click="customPathOpen = !customPathOpen"
+      >
+        <FolderPlus :size="14" />
+      </button>
+
+      <button
+        class="icon-btn"
         title="重新扫描 zk 笔记"
         :disabled="loading"
         @click="emit('refresh')"
       >
         <RefreshCw :size="14" :class="{ spinning: loading }" />
       </button>
+
+      <div v-if="customPathOpen" class="custom-path-popover hud-panel">
+        <input
+          v-model="customPathInput"
+          type="text"
+          class="custom-path-input mono"
+          placeholder="输入本地 zk 目录，如 ~/notes"
+          @keydown.enter="submitCustomNotebook"
+          @keydown.escape="customPathOpen = false"
+        />
+        <button class="hud-chip active" @click="submitCustomNotebook">打开</button>
+      </div>
     </div>
 
     <!-- Center Mode Switcher & Relation Breadcrumb -->
@@ -164,6 +197,37 @@ function onNotebookChange(event: Event) {
 
 .top-hud > * {
   pointer-events: auto;
+}
+
+.brand-cluster {
+  position: relative;
+}
+
+.custom-path-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  z-index: 30;
+}
+
+.custom-path-input {
+  width: 240px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 232, 255, 0.35);
+  background: rgba(6, 12, 28, 0.92);
+  color: var(--text-primary);
+  font-size: 12px;
+  outline: none;
+}
+
+.custom-path-input:focus {
+  border-color: var(--accent-cyan);
 }
 
 .brand-cluster,

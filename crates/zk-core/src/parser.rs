@@ -199,7 +199,10 @@ fn extract_wikilinks(text: &str, links: &mut Vec<ParsedLink>) {
             continue;
         }
         let (target_part, alias) = match inner.split_once('|') {
-            Some((t, a)) => (t.trim(), Some(a.trim().to_string()).filter(|s| !s.is_empty())),
+            Some((t, a)) => (
+                t.trim(),
+                Some(a.trim().to_string()).filter(|s| !s.is_empty()),
+            ),
             None => (inner, None),
         };
         let target_no_anchor = target_part
@@ -275,4 +278,41 @@ fn is_cjk(ch: char) -> bool {
         ch as u32,
         0x4E00..=0x9FFF | 0x3400..=0x4DBF | 0xF900..=0xFAFF | 0x3040..=0x30FF | 0xAC00..=0xD7AF
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_frontmatter_wikilinks_multiline_tags_and_ignores_code_fences() {
+        let md = r#"---
+title: "文献笔记"
+source: "[[books/Show Your Work]]"
+tags:
+  - literature
+  - pkm
+---
+
+# Ignored H1 because frontmatter title wins
+
+正文引用 [[concepts/core|核心原理]] 以及相对链接 [设计](../arch/design.md)。
+还包含一个行内标签 #zettelkasten 和一个外链 [Rust](https://rust-lang.org)。
+
+```markdown
+代码块内的 [[fake/ignored]] 与 [fake](ignored.md) 不应被解析
+```
+"#;
+        let parsed = parse_markdown_note(md, "fallback");
+        assert_eq!(parsed.title, "文献笔记");
+        assert!(parsed.tags.contains(&"literature".to_string()));
+        assert!(parsed.tags.contains(&"pkm".to_string()));
+        assert!(parsed.tags.contains(&"zettelkasten".to_string()));
+        assert_eq!(parsed.links.len(), 3);
+        assert_eq!(parsed.links[0].raw_target, "books/Show Your Work");
+        assert_eq!(parsed.links[1].raw_target, "concepts/core");
+        assert_eq!(parsed.links[1].label.as_deref(), Some("核心原理"));
+        assert_eq!(parsed.links[2].raw_target, "../arch/design.md");
+        assert_eq!(parsed.links[2].kind, RelationKind::MarkdownLink);
+    }
 }
