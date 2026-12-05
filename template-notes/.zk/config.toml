@@ -1,0 +1,18 @@
+[note]
+filename = "{{id}}-{{slug title}}"
+extension = "md"
+template = "default.md"
+
+[format.markdown]
+link-format = "wiki"
+hashtags = true
+
+[group.hub]
+paths = ["00-hub"]
+[group.hub.note]
+template = "hub.md"
+
+[group.literature]
+paths = ["02-literature"]
+[group.literature.note]
+template = "literature.md"

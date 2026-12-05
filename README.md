@@ -26,8 +26,9 @@ zk-visual/
 │   └── zk-server/              # Axum REST API 与静态资源 B/S 服务
 ├── apps/
 │   └── web/                    # Vue 3 + TypeScript + Three.js + Motion 前端应用
+├── template-notes/             # 完整特性模板笔记库（多级目录 + 4 跳关联网络 + zk 模板 + 连线沙盒）
 └── examples/
-    └── demo-notebook/          # 内置多跳关联示例 zk 笔记库
+    └── demo-notebook/          # 轻量示例 zk 笔记库
 ```
 
 ## 快速启动

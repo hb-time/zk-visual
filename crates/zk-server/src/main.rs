@@ -21,9 +21,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .unwrap_or(3721);
 
     let cwd = std::env::current_dir()?;
+    let template_dir = cwd.join("template-notes");
     let demo_dir = cwd.join("examples/demo-notebook");
 
     let mut presets: Vec<(String, PathBuf)> = Vec::new();
+    if template_dir.is_dir() {
+        presets.push(("Template Showcase (特性模板库)".to_string(), template_dir.clone()));
+    }
     if demo_dir.is_dir() {
         presets.push(("Demo Galaxy (示例星图)".to_string(), demo_dir.clone()));
     }
@@ -54,6 +58,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .map(PathBuf::from)
                 .filter(|p| p.is_dir())
         })
+        .or_else(|| template_dir.is_dir().then_some(template_dir))
         .or_else(|| demo_dir.is_dir().then_some(demo_dir))
         .unwrap_or_else(|| cwd.clone());
 
