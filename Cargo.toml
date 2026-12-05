@@ -10,6 +10,7 @@ version = "0.1.0"
 edition = "2024"
 authors = ["lipo <lipo8081@gmail.com>"]
 license = "MIT"
+repository = "https://github.com/hb-time/zk-visual"
 description = "Game-like 3D Zettelkasten (zk) visual knowledge graph built with Rust Axum, Vue 3, Three.js, and Motion"
 keywords = ["zettelkasten", "zk", "knowledge-graph", "axum", "visualization"]
 

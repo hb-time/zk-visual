@@ -11,7 +11,7 @@
 [![Vue 3](https://img.shields.io/badge/Vue-3.5-42b883.svg)](apps/web)
 [![Three.js](https://img.shields.io/badge/Three.js-WebGL%20%2B%20GLSL-a855f7.svg)](apps/web/src/engine)
 [![Motion](https://img.shields.io/badge/Motion-Spring%20Physics-fbbf24.svg)](apps/web/src/engine/ZkSceneEngine.ts)
-[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-22c55e.svg)](.github/workflows/ci.yml)
+[![CI](https://github.com/hb-time/zk-visual/actions/workflows/ci.yml/badge.svg)](https://github.com/hb-time/zk-visual/actions/workflows/ci.yml)
 
 [特性亮点](#-核心特性) · [画面预览](#-画面预览) · [快速开始](#-快速开始) · [架构设计](#-系统架构) · [CLI 与配置](#-cli-与环境变量) · [REST API](#-rest-api-参考) · [参与贡献](CONTRIBUTING.md)
 
@@ -113,7 +113,7 @@ zk-visual/
 
 ```bash
 # 1. 克隆仓库并安装前端依赖
-git clone https://github.com/your-username/zk-visual.git
+git clone https://github.com/hb-time/zk-visual.git
 cd zk-visual
 npm install
 

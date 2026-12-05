@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hb-time/zk-visual.git"
+  },
   "description": "Game-like 3D Zettelkasten (zk) visual knowledge graph — Rust Axum + Vue 3 + Three.js + Motion",
   "keywords": [
     "zettelkasten",
