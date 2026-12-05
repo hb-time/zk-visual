@@ -100,6 +100,11 @@ pub fn parse_markdown_note(content: &str, fallback_title: &str) -> ParsedNote {
     let mut in_code_block = false;
     let mut word_count = 0usize;
 
+    // Also extract [[wikilinks]] embedded in YAML frontmatter (e.g. `source: "[[Show Your Work]]"`)
+    if let Some(fm) = frontmatter {
+        extract_wikilinks(fm, &mut links);
+    }
+
     for line in body.lines() {
         let trimmed = line.trim();
         if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
@@ -121,27 +126,7 @@ pub fn parse_markdown_note(content: &str, fallback_title: &str) -> ParsedNote {
         }
 
         // Extract wikilinks
-        for cap in wikilink_re().captures_iter(line) {
-            let inner = cap[1].trim();
-            if inner.is_empty() {
-                continue;
-            }
-            let (target_part, alias) = match inner.split_once('|') {
-                Some((t, a)) => (t.trim(), Some(a.trim().to_string()).filter(|s| !s.is_empty())),
-                None => (inner, None),
-            };
-            let target_no_anchor = target_part
-                .split_once('#')
-                .map(|(t, _)| t.trim())
-                .unwrap_or(target_part);
-            if !target_no_anchor.is_empty() {
-                links.push(ParsedLink {
-                    raw_target: target_no_anchor.to_string(),
-                    label: alias,
-                    kind: RelationKind::Wikilink,
-                });
-            }
-        }
+        extract_wikilinks(line, &mut links);
 
         // Extract relative markdown links
         for cap in md_link_re().captures_iter(line) {
@@ -204,6 +189,30 @@ pub fn parse_markdown_note(content: &str, fallback_title: &str) -> ParsedNote {
         excerpt,
         word_count,
         links,
+    }
+}
+
+fn extract_wikilinks(text: &str, links: &mut Vec<ParsedLink>) {
+    for cap in wikilink_re().captures_iter(text) {
+        let inner = cap[1].trim();
+        if inner.is_empty() {
+            continue;
+        }
+        let (target_part, alias) = match inner.split_once('|') {
+            Some((t, a)) => (t.trim(), Some(a.trim().to_string()).filter(|s| !s.is_empty())),
+            None => (inner, None),
+        };
+        let target_no_anchor = target_part
+            .split_once('#')
+            .map(|(t, _)| t.trim())
+            .unwrap_or(target_part);
+        if !target_no_anchor.is_empty() {
+            links.push(ParsedLink {
+                raw_target: target_no_anchor.to_string(),
+                label: alias,
+                kind: RelationKind::Wikilink,
+            });
+        }
     }
 }
 
